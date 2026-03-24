@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>SwissCam 2D Simulator</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; overflow:hidden; }
+  #menu {
+    position: absolute; top: 10px; left: 10px; z-index: 10;
+    background: rgba(255,255,255,0.95); padding: 10px; border-radius: 6px; width: 250px;
+  }
+  #menu h2 { margin:5px 0; font-size:16px; }
+  #menu button,input { margin:5px 0; width:100%; }
+  #container {
+    position: absolute; top:0; left:0; width:100%; height:100%; 
+    display:flex; align-items:center; justify-content:center;
+    background:#ccc;
+  }
+  #bgImage {
+    max-width:90%; max-height:90%;
+    position: relative;
+  }
+  .camera {
+    width:20px; height:20px; border-radius:50%;
+    position:absolute; cursor:pointer; 
+    display:flex; align-items:center; justify-content:center;
+    color:white; font-weight:bold; font-size:12px;
+  }
+  .fixed { background:red; }
+  .rotating { background:blue; }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h2>SwissCam 2D Simulator</h2>
+  <input type="file" id="imageLoader" accept="image/*">
+  <button id="addFixed">Aggiungi Telecamera Fissa</button>
+  <button id="addRotating">Aggiungi Telecamera Rotante</button>
+  <button id="deleteCam">Elimina Telecamera Selezionata</button>
+  <button id="saveBtn">Salva Screenshot</button>
+  <p style="font-size:12px;">Seleziona telecamera cliccandoci sopra</p>
+</div>
+
+<div id="container">
+  <img id="bgImage" src="" alt="Carica un'immagine">
+</div>
+
+<script>
+let selectedCam = null;
+let currentType = 'fixed';
+let camCounter = 1;
+
+const container = document.getElementById('container');
+const bgImage = document.getElementById('bgImage');
+
+document.getElementById('imageLoader').addEventListener('change', function(e){
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    bgImage.src = ev.target.result;
+  }
+  reader.readAsDataURL(e.target.files[0]);
+});
+
+function createCamera(type){
+  const cam = document.createElement('div');
+  cam.classList.add('camera', type);
+  cam.innerText = camCounter++;
+  cam.style.left = (container.offsetWidth/2 - 10) + 'px';
+  cam.style.top = (container.offsetHeight/2 - 10) + 'px';
+  container.appendChild(cam);
+
+  cam.addEventListener('mousedown', dragStart);
+  cam.addEventListener('click', ()=> { selectedCam = cam; });
+
+  return cam;
+}
+
+document.getElementById('addFixed').addEventListener('click', ()=>{ currentType='fixed'; createCamera('fixed'); });
+document.getElementById('addRotating').addEventListener('click', ()=>{ currentType='rotating'; createCamera('rotating'); });
+
+document.getElementById('deleteCam').addEventListener('click', ()=>{
+  if(selectedCam){ selectedCam.remove(); selectedCam=null; }
+});
+
+// Drag & Drop
+let offsetX, offsetY, dragCam = null;
+function dragStart(e){
+  dragCam = e.target;
+  offsetX = e.offsetX;
+  offsetY = e.offsetY;
+  document.addEventListener('mousemove', dragMove);
+  document.addEventListener('mouseup', dragEnd);
+}
+function dragMove(e){
+  if(!dragCam) return;
+  let rect = container.getBoundingClientRect();
+  let x = e.clientX - rect.left - offsetX;
+  let y = e.clientY - rect.top - offsetY;
+  dragCam.style.left = x + 'px';
+  dragCam.style.top = y + 'px';
+}
+function dragEnd(){ document.removeEventListener('mousemove', dragMove); document.removeEventListener('mouseup', dragEnd); dragCam=null; }
+
+// Salva screenshot
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  html2canvas(container).then(canvas=>{
+    let link = document.createElement('a');
+    link.download = 'simulazione.png';
+    link.href = canvas.toDataURL();
+    link.click();
+  });
+});
+
+// Import html2canvas
+const script = document.createElement('script');
+script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+document.body.appendChild(script);
+</script>
+
+</body>
+</html>
